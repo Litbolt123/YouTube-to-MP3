@@ -739,14 +739,18 @@ function fillLiveVideoQualities(select, probe) {
     : "Best available (highest this video has)";
   select.appendChild(bestOpt);
 
+  const screenCap = probe?.screenHeight ?? suggested;
   for (const height of heights) {
     const el = document.createElement("option");
     el.value = String(height);
     const shown = labels[height] || heightLabel(height);
-    const notes = [];
-    if (height === suggested && matchScreen) notes.push("matches your screen");
-    if (height === best) notes.push("highest");
-    el.textContent = notes.length ? `${shown} (${notes.join(", ")})` : shown;
+    let note = null;
+    if (height === suggested && matchScreen) {
+      note = YtdlScreenResolution.suggestedQualityLimitNote(screenCap, best, suggested);
+    } else if (height === best && height !== suggested) {
+      note = "highest";
+    }
+    el.textContent = note ? `${shown} (${note})` : shown;
     select.appendChild(el);
   }
 
@@ -789,7 +793,7 @@ function syncPanelCaptions(root) {
   }
 }
 
-let cachedScreenHeight = 1080;
+let cachedScreenHeight = YtdlScreenResolution.readScreenPreferredVideoHeight(window);
 let cachedMatchScreen = true;
 let cachedAfterDownload = "keepUntilFileGone";
 let cachedResetSeconds = 5;
@@ -1095,7 +1099,9 @@ async function rememberHealthSettings() {
   const health = await ytdlHealthCheck();
   if (!health?.ok) return;
   const data = health.data || {};
-  if (data.video?.screenHeight) cachedScreenHeight = data.video.screenHeight;
+  if (data.video?.screenHeight != null) {
+    cachedScreenHeight = YtdlScreenResolution.reconcileReportedScreenHeight(data.video.screenHeight, window);
+  }
   if (typeof data.video?.matchScreen === "boolean") cachedMatchScreen = data.video.matchScreen;
   if (data.button?.afterDownload) cachedAfterDownload = data.button.afterDownload;
   if (Number.isFinite(Number(data.button?.resetSeconds))) cachedResetSeconds = Number(data.button.resetSeconds);

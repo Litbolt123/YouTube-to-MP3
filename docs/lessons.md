@@ -130,3 +130,11 @@ Also read `GitHub projects\docs\app-development-pipeline.md` section 10.
 - **Worked:** Settings **Quality mode**. Compatible (default) prefers H.264 (`avc1`) + m4a in MP4 at the chosen height and `fps<=60`, then H.264 without the fps cap. Best prefers VP9 then AV1 and saves MKV. Never put VP9/AV1 in MP4. Physical pixels come from `EnumDisplaySettings` (this panel is 2560x1600, 1600p-class, download cap 1440p). Merge is `-c:v copy` and `-c:a copy` unless opus/vorbis must go into MP4. Log `SELECTED:` format id and codecs, then ffprobe (resolution, fps, codec, container, bitrate) and say when the source is under 1000 kb/s. Overall percent: download 0–75, merge 75–95, cover 95–99, finish 99–100.
 - **Verify:** `dotnet test` in the `YT-quality-modes` worktree — 47 passed. `EnumDisplaySettings` for `\\.\DISPLAY1` is 2560x1600 while `Screen.Bounds` is 1707x1067.
 - **Do not regress:** Do not remux VP9/AV1 into MP4. Do not snap `Screen.Bounds` for match-screen. Do not pass `-c:a aac` on every merge. Do not append an audio-only `/best` branch. Do not re-add `--check-formats`.
+
+## Extension match-screen uses physical height + limit labels (2026-11-26)
+
+- **Symptom:** On a 2560×1600 panel at 150% (CSS 1067×1707), default quality stuck at 1080p; dropdown said `1080p (matches your screen, highest)` when the video capped at 1080p on a 1440p-class screen.
+- **Failed:** Hardcoded `cachedScreenHeight = 1080`. Blindly trusting `/health` `screenHeight` (CSS or stale 1080). Stacking “matches your screen” + “highest” on the same suggested row.
+- **Worked:** `screen-resolution.js`: `screen.height × devicePixelRatio`, snap down by **height** only (not width). `reconcileReportedScreenHeight` rejects values below ~85% of browser physical estimate; snaps trusted values to standard rungs. `suggestedQualityLimitNote` → `video max` / `your screen` / `screen = video max`. Extension **1.5.3**.
+- **Verify:** `node browser-extension/screen-resolution.test.js`; Helios 1067×1.5 → 1440; `dotnet test` on `YouTubeToMp3.Tests` — 47 passed.
+- **Do not regress:** Do not use `max(screen.width, screen.height)` for snap. Do not assign `/health` screen height without reconcile. Do not label 1080p suggested as “matches your screen” when `bestHeight < screenHeight`.

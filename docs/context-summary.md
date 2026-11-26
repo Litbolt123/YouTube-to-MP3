@@ -1,5 +1,12 @@
 # Context summary
 
+## 2026-11-26 — Extension physical screen height + quality limit labels
+
+- **Ask:** Worktree `YT-fix-screen-dpr`, branch `fix/extension-physical-screen-height` (base v2.2.0). DPR-aware screen cap in the MV3 extension; fix `/health` overwriting with CSS/stale height; quality dropdown shows **video max** vs **your screen** (not “matches your screen, highest”). Node + dotnet tests; commit, no push; do not touch live Comet extension path.
+- **Done:** `screen-resolution.js` + tests; manifest **1.5.3** loads before `content.js`; `cachedScreenHeight` from `readScreenPreferredVideoHeight`; `reconcileReportedScreenHeight` on `/health`; `fillLiveVideoQualities` uses `suggestedQualityLimitNote`.
+- **Verify:** `node browser-extension/screen-resolution.test.js` passed; `dotnet test` `YouTubeToMp3.Tests` — 47 passed, 0 failed.
+- **Open:** August playtest on Helios (2560×1600 @ 150%) — reload unpacked **this worktree** extension 1.5.3.
+
 ## 2026-11-17 — Quality mode, physical screen pixels, copy-merge
 
 - **Ask:** Work only in `C:\Users\Augus\Projects\_worktrees\YT-quality-modes` (`fix/yt-quality-modes`, base `82b034f`). Compatible vs Best quality mode, DPI-aware screen match, copy streams on merge, restore format logging plus ffprobe, overall progress, unit tests, local commit. No push, no installer, no install over the app.
