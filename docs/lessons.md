@@ -138,3 +138,11 @@ Also read `GitHub projects\docs\app-development-pipeline.md` section 10.
 - **Worked:** `screen-resolution.js`: `screen.height × devicePixelRatio`, snap down by **height** only (not width). `reconcileReportedScreenHeight` rejects values below ~85% of browser physical estimate; snaps trusted values to standard rungs. `suggestedQualityLimitNote` → `video max` / `your screen` / `screen = video max`. Extension **1.5.3**.
 - **Verify:** `node browser-extension/screen-resolution.test.js`; Helios 1067×1.5 → 1440; `dotnet test` on `YouTubeToMp3.Tests` — 47 passed.
 - **Do not regress:** Do not use `max(screen.width, screen.height)` for snap. Do not assign `/health` screen height without reconcile. Do not label 1080p suggested as “matches your screen” when `bestHeight < screenHeight`.
+
+## MV3 content script must not fetch 127.0.0.1 (2026-11-26)
+
+- **Symptom:** Comet Errors: “Unsafe attempt to load URL http://127.0.0.1:…/health from frame with URL https://www.youtube.com/…” after extension Reload.
+- **Failed:** `api.js` falling back to page-world `fetch` when `sendMessage` failed or SW returned `ok: false`. Predated 1.5.3; surfaced on Reload.
+- **Worked:** `YtdlLocalAppAccess` — direct fetch only in service worker or `chrome-extension:` options. Content scripts use SW only; retry `sendMessage` 5× on `lastError`; once-per-watch `/health` via `createKeyedOnce`. Extension **1.5.4**.
+- **Verify:** No `fetch(127.0.0.1)` from content script path; `node browser-extension/local-app-access.test.js`.
+- **Do not regress:** Do not add content-script localhost fallbacks. Keep `local-app-access.js` before `api.js` in manifest and `importScripts`.

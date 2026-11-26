@@ -1,5 +1,11 @@
 # Context summary
 
+## 2026-11-26 — Extension v1.5.4: no localhost fetch from YouTube content script
+
+- **Ask:** Fix Comet “Unsafe attempt to load URL” for `/health` from YouTube; route all app calls through SW; dedupe health per watch page; **1.5.4**; CONTEXT.md at worktree root.
+- **Done:** `local-app-access.js` guard + tests; `api.js` SW-only on https pages, sendMessage retries; `content.js` keyed-once `rememberHealthSettings`; manifest/options/background script order.
+- **Verify:** `local-app-access.test.js` + `screen-resolution.test.js` passed; dotnet 47 passed.
+
 ## 2026-11-26 — Extension physical screen height + quality limit labels
 
 - **Ask:** Worktree `YT-fix-screen-dpr`, branch `fix/extension-physical-screen-height` (base v2.2.0). DPR-aware screen cap in the MV3 extension; fix `/health` overwriting with CSS/stale height; quality dropdown shows **video max** vs **your screen** (not “matches your screen, highest”). Node + dotnet tests; commit, no push; do not touch live Comet extension path.

@@ -13,6 +13,10 @@ async function ytdlGetSettings() {
 }
 
 async function ytdlRequestApp(path, options = {}, attempt = 0) {
+  if (!YtdlLocalAppAccess.mayDirectFetchLocalApp()) {
+    throw new Error("Local app requests must go through the extension service worker.");
+  }
+
   const retry = options.retry !== false;
   const fetchOptions = { ...options };
   delete fetchOptions.retry;
@@ -56,11 +60,20 @@ function ytdlConnectionError(error) {
   return msg || "Could not send to app";
 }
 
-async function ytdlSendRuntimeMessage(message) {
+const YTDL_SW_MESSAGE_ATTEMPTS = 5;
+
+async function ytdlSendRuntimeMessage(message, attempt = 0) {
   return new Promise((resolve) => {
     try {
       chrome.runtime.sendMessage(message, (response) => {
         if (chrome.runtime.lastError) {
+          if (attempt + 1 < YTDL_SW_MESSAGE_ATTEMPTS) {
+            const delay = 80 + attempt * 120;
+            setTimeout(() => {
+              ytdlSendRuntimeMessage(message, attempt + 1).then(resolve);
+            }, delay);
+            return;
+          }
           resolve({
             ok: false,
             error: chrome.runtime.lastError.message,
@@ -134,6 +147,7 @@ async function ytdlEnsureAppReady(maxWaitMs = YTDL_WAKE_TIMEOUT_MS) {
 async function ytdlHealthCheck() {
   const viaSw = await ytdlSendRuntimeMessage({ type: "health-check" });
   if (viaSw?.ok) return viaSw;
+  if (!YtdlLocalAppAccess.shouldDirectFetchFallback(viaSw)) return viaSw;
 
   try {
     const { port } = await ytdlGetSettings();
@@ -157,6 +171,12 @@ async function ytdlCheckUrl(url) {
     url,
   });
   if (viaSw?.ok) return viaSw;
+  if (!YtdlLocalAppAccess.shouldDirectFetchFallback(viaSw)) {
+    if (viaSw?.swUnavailable) {
+      return { ok: true, data: { alreadyDownloaded: false, inQueue: false, inHistory: false } };
+    }
+    return viaSw;
+  }
 
   try {
     const data = await ytdlRequestApp("/check", {
@@ -184,6 +204,7 @@ async function ytdlProbeFormats(url) {
     url,
   });
   if (viaSw?.ok) return viaSw;
+  if (!YtdlLocalAppAccess.shouldDirectFetchFallback(viaSw)) return viaSw;
 
   try {
     const data = await ytdlRequestApp("/formats", {
@@ -202,7 +223,7 @@ async function ytdlWatchStatus(url) {
     url,
   });
   if (viaSw?.ok) return viaSw;
-  if (viaSw && !viaSw.swUnavailable) return viaSw;
+  if (!YtdlLocalAppAccess.shouldDirectFetchFallback(viaSw)) return viaSw;
 
   try {
     const data = await ytdlRequestApp("/status", {
@@ -230,6 +251,7 @@ async function ytdlQueueDownload(payload) {
     forceRedownload: !!payload.forceRedownload,
   });
   if (viaSw?.ok) return viaSw;
+  if (!YtdlLocalAppAccess.shouldDirectFetchFallback(viaSw)) return viaSw;
 
   try {
     const data = await ytdlRequestApp("/download", {

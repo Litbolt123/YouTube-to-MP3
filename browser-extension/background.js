@@ -1,4 +1,4 @@
-importScripts("api.js");
+importScripts("local-app-access.js", "api.js");
 
 const KEEPALIVE_ALARM = "yt-downloader-keepalive";
 

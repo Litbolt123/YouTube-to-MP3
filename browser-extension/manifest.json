@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YouTube Downloader Bridge",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "Send YouTube videos to the YouTube Downloader desktop app (audio and video).",
   "permissions": ["storage", "alarms", "tabs"],
   "background": {
@@ -36,7 +36,7 @@
         "https://www.youtube.com/*",
         "https://music.youtube.com/*"
       ],
-      "js": ["api.js", "screen-resolution.js", "content.js"],
+      "js": ["local-app-access.js", "api.js", "screen-resolution.js", "content.js"],
       "css": ["content.css"],
       "run_at": "document_end"
     }

@@ -793,6 +793,8 @@ function syncPanelCaptions(root) {
   }
 }
 
+const healthSettingsCache = YtdlLocalAppAccess.createKeyedOnce();
+
 let cachedScreenHeight = YtdlScreenResolution.readScreenPreferredVideoHeight(window);
 let cachedMatchScreen = true;
 let cachedAfterDownload = "keepUntilFileGone";
@@ -1095,16 +1097,18 @@ function startStatusPoll(fast) {
   refreshWatchStatus();
 }
 
-async function rememberHealthSettings() {
-  const health = await ytdlHealthCheck();
-  if (!health?.ok) return;
-  const data = health.data || {};
-  if (data.video?.screenHeight != null) {
-    cachedScreenHeight = YtdlScreenResolution.reconcileReportedScreenHeight(data.video.screenHeight, window);
-  }
-  if (typeof data.video?.matchScreen === "boolean") cachedMatchScreen = data.video.matchScreen;
-  if (data.button?.afterDownload) cachedAfterDownload = data.button.afterDownload;
-  if (Number.isFinite(Number(data.button?.resetSeconds))) cachedResetSeconds = Number(data.button.resetSeconds);
+function rememberHealthSettings() {
+  return healthSettingsCache.run(getWatchKey(), async () => {
+    const health = await ytdlHealthCheck();
+    if (!health?.ok) return;
+    const data = health.data || {};
+    if (data.video?.screenHeight != null) {
+      cachedScreenHeight = YtdlScreenResolution.reconcileReportedScreenHeight(data.video.screenHeight, window);
+    }
+    if (typeof data.video?.matchScreen === "boolean") cachedMatchScreen = data.video.matchScreen;
+    if (data.button?.afterDownload) cachedAfterDownload = data.button.afterDownload;
+    if (Number.isFinite(Number(data.button?.resetSeconds))) cachedResetSeconds = Number(data.button.resetSeconds);
+  });
 }
 
 function readLiveQuality(panel) {
@@ -1693,6 +1697,7 @@ function onPageChange() {
     removeButton();
     startInjectBurst();
     requestPagePlayer();
+    healthSettingsCache.clear();
     void rememberHealthSettings();
   }
 
